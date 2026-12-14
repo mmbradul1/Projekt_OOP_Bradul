@@ -1,12 +1,30 @@
-﻿namespace MusicLibrary;
+﻿
+namespace MusicLibrary;
+
 public class Artist
 {
-    public int Id { get => throw new NotImplementedException(); }
+    private string name = "";
+
+    public int Id { get; }
+
     public string Name
     {
-        get => throw new NotImplementedException();
-        set => throw new NotImplementedException();
-    }
-    public Artist(int id, string name) { throw new NotImplementedException(); }
+        get => name;
+        set
+        {
+            if (string.IsNullOrWhiteSpace(value))
+                throw new ArgumentException("Name cannot be empty.");
 
+            name = value.Trim();
+        }
+    }
+
+    public Artist(int id, string name)
+    {
+        if (id <= 0)
+            throw new ArgumentException("Id must be positive.");
+
+        Id = id;
+        Name = name;
+    }
 }

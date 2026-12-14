@@ -1,16 +1,66 @@
-﻿namespace MusicLibrary;
-public class Playlist
+﻿
+namespace MusicLibrary;
+
+public class Playlist : MusicCollection, IPlayable
 {
     private readonly List<Track> tracks = new();
-    public int Id { get => throw new NotImplementedException(); }
-    public string Title
+
+    public IReadOnlyList<Track> Tracks => tracks.AsReadOnly();
+
+    public override string CollectionType => "Playlist";
+
+    internal Playlist(int id, string title)
+        : base(id, title)
     {
-        get => throw new NotImplementedException();
-        set => throw new NotImplementedException();
     }
-    public IReadOnlyList<Track> Tracks { get => throw new NotImplementedException(); }
-    internal Playlist(int id, string title) { throw new NotImplementedException(); }
-    public bool AddTrack(Track track) { throw new NotImplementedException(); }
-    public bool RemoveTrack(int id) { throw new NotImplementedException(); }
-    public int GetTotalDuration() { throw new NotImplementedException(); }
+
+    public bool AddTrack(Track track)
+    {
+        ArgumentNullException.ThrowIfNull(track);
+
+        if (tracks.Exists(t => t.Id == track.Id))
+            return false;
+
+        tracks.Add(track);
+
+        return true;
+    }
+
+    public bool RemoveTrack(int id)
+    {
+        Track? track = tracks.Find(t => t.Id == id);
+
+        if (track == null)
+            return false;
+
+        return tracks.Remove(track);
+    }
+
+    public override int GetTotalDuration()
+    {
+        return tracks.Sum(t => t.DurationSeconds);
+    }
+
+    public override string GetInfo()
+    {
+        return $"{base.GetInfo()} | Tracks: {tracks.Count}";
+    }
+
+    public void Play()
+    {
+        foreach (Track track in tracks)
+            track.Play();
+    }
+
+    public void Pause()
+    {
+        foreach (Track track in tracks)
+            track.Pause();
+    }
+
+    public void Stop()
+    {
+        foreach (Track track in tracks)
+            track.Stop();
+    }
 }
