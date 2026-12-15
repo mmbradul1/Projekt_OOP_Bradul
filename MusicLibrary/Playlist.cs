@@ -8,11 +8,13 @@ public class Playlist : MusicCollection, IPlayable
     public IReadOnlyList<Track> Tracks => tracks.AsReadOnly();
 
     public override string CollectionType => "Playlist";
+    public event Action<Playlist, Track>? TrackAdded;
 
     internal Playlist(int id, string title)
         : base(id, title)
     {
     }
+
 
     public bool AddTrack(Track track)
     {
@@ -23,8 +25,11 @@ public class Playlist : MusicCollection, IPlayable
 
         tracks.Add(track);
 
+        TrackAdded?.Invoke(this, track);
+
         return true;
     }
+
 
     public bool RemoveTrack(int id)
     {

@@ -84,4 +84,48 @@ public class MusicLibrary
 
         return tracks;
     }
+
+
+    public List<Track> FilterTracks(Predicate<Track> predicate)
+    {
+        ArgumentNullException.ThrowIfNull(predicate);
+
+        return GetAllTracks().FindAll(predicate);
+    }
+
+
+    public void ForEachTrack(Action<Track> action)
+    {
+        ArgumentNullException.ThrowIfNull(action);
+
+        foreach (Track track in GetAllTracks())
+        {
+            action(track);
+        }
+    }
+
+
+    public int CalculateTracksValue(Func<Track, int> selector)
+    {
+        ArgumentNullException.ThrowIfNull(selector);
+
+        return GetAllTracks().Sum(selector);
+    }
+
+
+    public List<string> FormatTracks(TrackFormatter formatter)
+    {
+        ArgumentNullException.ThrowIfNull(formatter);
+
+        List<string> result = new();
+
+        foreach (Track track in GetAllTracks())
+        {
+            result.Add(formatter(track));
+        }
+
+        return result;
+    }
+
+
 }

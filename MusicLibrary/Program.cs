@@ -20,6 +20,9 @@ internal class Program
             Console.WriteLine("7. Playback management");
             Console.WriteLine("8. Sort tracks by duration");
             Console.WriteLine("9. Demonstrate polymorphism");
+            Console.WriteLine("10. Filter tracks");
+            Console.WriteLine("11. Demonstrate delegates");
+            Console.WriteLine("12. Demonstrate events");
             Console.WriteLine("0. Exit");
 
             Console.Write("Choose an option: ");
@@ -63,6 +66,18 @@ internal class Program
 
                     case "9":
                         DemonstratePolymorphism();
+                        break;
+
+                    case "10":
+                        FilterTracks();
+                        break;
+
+                    case "11":
+                        DemonstrateDelegates();
+                        break;
+
+                    case "12":
+                        DemonstrateEvents();
                         break;
 
                     case "0":
@@ -307,7 +322,10 @@ internal class Program
                         break;
                     }
 
-                    album.AddTrack(id, title, duration, (Genre)genreId);
+                    Track track = album.AddTrack(
+    id, title, duration, (Genre)genreId);
+
+                    track.PlaybackStateChanged += OnPlaybackStateChanged;
 
                     Console.WriteLine("Track added successfully.");
                     break;
@@ -454,7 +472,9 @@ internal class Program
                     int id = ReadPositiveInt("Playlist ID: ");
                     string title = ReadText("Playlist title: ");
 
-                    user.CreatePlaylist(id, title);
+                    Playlist playlist = user.CreatePlaylist(id, title);
+
+                    playlist.TrackAdded += OnTrackAdded;
 
                     Console.WriteLine("Playlist created successfully.");
                     break;
@@ -869,6 +889,216 @@ internal class Program
         tracks.Sort();
 
         ShowTracks(tracks);
+
+        Console.WriteLine();
+        Console.WriteLine("Demonstration completed.");
+    }
+
+    private static void OnPlaybackStateChanged(
+        Track track,
+        PlaybackState oldState,
+        PlaybackState newState)
+    {
+        Console.WriteLine();
+        Console.WriteLine("Event: Playback state changed");
+        Console.WriteLine($"Track     : {track.Title}");
+        Console.WriteLine($"Old state : {oldState}");
+        Console.WriteLine($"New state : {newState}");
+        Console.WriteLine();
+    }
+
+    private static void OnTrackAdded(Playlist playlist, Track track)
+    {
+        Console.WriteLine();
+        Console.WriteLine("Event: Track added to playlist");
+        Console.WriteLine($"Playlist : {playlist.Title}");
+        Console.WriteLine($"Track    : {track.Title}");
+        Console.WriteLine();
+    }
+
+    private static void FilterTracks()
+    {
+        Console.WriteLine();
+        Console.WriteLine("Track filtering");
+        Console.WriteLine("1. Filter by genre");
+        Console.WriteLine("2. Filter by minimum duration");
+        Console.WriteLine("0. Back");
+
+        Console.Write("Choose an option: ");
+
+        Predicate<Track> predicate;
+
+        switch (Console.ReadLine())
+        {
+            case "1":
+                {
+                    foreach (Genre genre in Enum.GetValues<Genre>())
+                    {
+                        Console.WriteLine($"{(int)genre}. {genre}");
+                    }
+
+                    Console.Write("Choose genre: ");
+
+                    if (!int.TryParse(Console.ReadLine(), out int genreId)
+                        || !Enum.IsDefined(typeof(Genre), genreId))
+                    {
+                        Console.WriteLine("Invalid genre.");
+                        return;
+                    }
+
+                    predicate = track => track.Genre == (Genre)genreId;
+                    break;
+                }
+
+            case "2":
+                {
+                    int duration = ReadPositiveInt(
+                        "Minimum duration in seconds: ");
+
+                    predicate = track => track.DurationSeconds >= duration;
+                    break;
+                }
+
+            case "0":
+                return;
+
+            default:
+                Console.WriteLine("Invalid option.");
+                return;
+        }
+
+        List<Track> results = library.FilterTracks(predicate);
+
+        Console.WriteLine($"Found tracks: {results.Count}");
+
+        ShowTracks(results);
+    }
+
+    private static void DemonstrateDelegates()
+    {
+        Console.WriteLine();
+        Console.WriteLine("Delegates demonstration");
+
+        MusicLibrary demoLibrary = new();
+
+        Artist artist = new Artist(1, "Olivia Rodrigo");
+        Album album = new Album(1, "GUTS", artist);
+
+        album.AddTrack(1, "vampire", 219, Genre.Pop);
+        album.AddTrack(2, "bad idea right?", 184, Genre.Pop);
+
+        demoLibrary.AddArtist(artist);
+        demoLibrary.AddAlbum(album);
+
+        // Predicate
+
+        Console.WriteLine();
+        Console.WriteLine("1. Predicate<Track>");
+
+        Predicate<Track> filter =
+            track => track.DurationSeconds >= 200;
+
+        ShowTracks(demoLibrary.FilterTracks(filter));
+
+        // Action
+
+        Console.WriteLine();
+        Console.WriteLine("2. Action<Track>");
+
+        Action<Track> action =
+            track => Console.WriteLine($"Title: {track.Title}");
+
+        demoLibrary.ForEachTrack(action);
+
+        // Func
+
+        Console.WriteLine();
+        Console.WriteLine("3. Func<Track, int>");
+
+        Func<Track, int> selector =
+            track => track.DurationSeconds;
+
+        int total = demoLibrary.CalculateTracksValue(selector);
+
+        Console.WriteLine($"Total duration: {total} sec");
+
+        // Custom delegate
+
+        Console.WriteLine();
+        Console.WriteLine("4. Custom delegate TrackFormatter");
+
+        TrackFormatter formatter =
+            track => $"{track.Title} ({track.DurationSeconds} sec)";
+
+        foreach (string result in demoLibrary.FormatTracks(formatter))
+        {
+            Console.WriteLine(result);
+        }
+
+        Console.WriteLine();
+        Console.WriteLine("Demonstration completed.");
+    }
+
+    private static void DemonstrateEvents()
+    {
+        Console.WriteLine();
+        Console.WriteLine("Events demonstration");
+
+        Artist artist = new Artist(1, "Olivia Rodrigo");
+        Album album = new Album(1, "GUTS", artist);
+
+        Track track = album.AddTrack(
+            1, "vampire", 219, Genre.Pop);
+
+        User user = new User(1, "Demo User");
+        Playlist playlist = user.CreatePlaylist(1, "Favorites");
+
+        Console.WriteLine();
+        Console.WriteLine("1. PlaybackStateChanged event");
+
+        track.PlaybackStateChanged += OnPlaybackStateChanged;
+
+        track.Play();
+        track.Pause();
+        track.Stop();
+
+        Console.WriteLine("Unsubscribing from playback event.");
+
+        track.PlaybackStateChanged -= OnPlaybackStateChanged;
+
+        track.Play();
+
+        Console.WriteLine($"Current state: {track.State}");
+        Console.WriteLine("No event notification after unsubscribing.");
+
+        track.Stop();
+
+        Console.WriteLine();
+        Console.WriteLine("2. TrackAdded event");
+
+        playlist.TrackAdded += OnTrackAdded;
+
+        playlist.AddTrack(track);
+
+        Console.WriteLine("Trying to add the same track again.");
+
+        if (!playlist.AddTrack(track))
+        {
+            Console.WriteLine("Track already exists in playlist.");
+        }
+
+        Console.WriteLine();
+        Console.WriteLine("Unsubscribing from playlist event.");
+
+        playlist.TrackAdded -= OnTrackAdded;
+
+        Track secondTrack = album.AddTrack(
+            2, "bad idea right?", 184, Genre.Pop);
+
+        playlist.AddTrack(secondTrack);
+
+        Console.WriteLine($"Tracks in playlist: {playlist.Tracks.Count}");
+        Console.WriteLine("No event notification after unsubscribing.");
 
         Console.WriteLine();
         Console.WriteLine("Demonstration completed.");

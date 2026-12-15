@@ -3,6 +3,7 @@ namespace MusicLibrary;
 
 public class Track : IPlayable, IComparable<Track>
 {
+
     private string title = "";
     private int durationSeconds;
     private Genre genre;
@@ -49,6 +50,9 @@ public class Track : IPlayable, IComparable<Track>
 
     public PlaybackState State { get; private set; }
 
+    public event Action<Track, PlaybackState, PlaybackState>?
+        PlaybackStateChanged;
+
     internal Track(int id, string title,
         int durationSeconds, Artist artist, Genre genre)
     {
@@ -65,21 +69,37 @@ public class Track : IPlayable, IComparable<Track>
         State = PlaybackState.Stopped;
     }
 
+    private void ChangeState(PlaybackState newState)
+    {
+        if (State == newState)
+            return;
+
+        PlaybackState oldState = State;
+
+        State = newState;
+
+        PlaybackStateChanged?.Invoke(this, oldState, newState);
+    }
+
+
     public void Play()
     {
-        State = PlaybackState.Playing;
+        ChangeState(PlaybackState.Playing);
     }
 
     public void Pause()
     {
         if (State == PlaybackState.Playing)
-            State = PlaybackState.Paused;
+        {
+            ChangeState(PlaybackState.Paused);
+        }
     }
 
     public void Stop()
     {
-        State = PlaybackState.Stopped;
+        ChangeState(PlaybackState.Stopped);
     }
+
 
     public int CompareTo(Track? other)
     {
@@ -89,4 +109,6 @@ public class Track : IPlayable, IComparable<Track>
         return DurationSeconds.CompareTo(
             other.DurationSeconds);
     }
+
+
 }
